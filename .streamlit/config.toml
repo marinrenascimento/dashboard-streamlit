@@ -1,0 +1,12 @@
+[theme]
+base = "light"
+primaryColor = "#105666"
+backgroundColor = "#F7F4D5"
+secondaryBackgroundColor = "#EBE7C6"
+textColor = "#0A3323"
+# Inter carregada do Google Fonts (suportado a partir do Streamlit 1.46).
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
+headingFontWeights = 700
+
+[client]
+toolbarMode = "minimal"
