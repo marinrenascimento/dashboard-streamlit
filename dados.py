@@ -26,7 +26,7 @@ SOLOS = ["AD1", "AD2", "AD3", "AD4", "AD5", "AD6"]
 GRUPOS = ["Grupo I", "Grupo II", "Grupo III"]
 UFS = ["PR", "RS", "SC"]
 
-# Classes de chance de sucesso (100 - risco), sempre nesta ordem.
+# Classes de chance estimada (100 - risco), sempre nesta ordem.
 CLASSE_POR_RISCO = {20: "Chance de 80%", 30: "Chance de 70%",
                     40: "Chance de 60%", 0: "Não indicado"}
 CLASSES = ["Chance de 80%", "Chance de 70%", "Chance de 60%", "Não indicado"]
@@ -107,7 +107,7 @@ def criar_fato(base: pd.DataFrame) -> pd.DataFrame:
 
     fato["decendio"] = fato["decendio"].astype(int)
     fato["indicado"] = (fato["risco"] > 0).astype(int)
-    # Chance de sucesso = 100 - risco; fica vazia quando a semeadura não é indicada.
+    # Chance estimada = 100 - risco; fica vazia quando a semeadura não é indicada.
     fato["chance"] = (100 - fato["risco"]).where(fato["indicado"] == 1).astype("Int64")
     fato["classe"] = pd.Categorical(fato["risco"].map(CLASSE_POR_RISCO),
                                     categories=CLASSES, ordered=True)

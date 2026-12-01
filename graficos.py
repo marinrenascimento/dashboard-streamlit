@@ -93,7 +93,7 @@ def grafico_distribuicao(tabela: pd.DataFrame, unidade: str) -> go.Figure:
 
 
 def grafico_combinacao(serie: pd.DataFrame) -> go.Figure:
-    """Uma única combinação: altura da barra = chance de sucesso de cada decêndio."""
+    """Uma única combinação: altura da barra = chance estimada de cada decêndio."""
     fig = go.Figure()
     ordem = serie["rotulo"].tolist()
     for classe in CLASSES:
@@ -117,12 +117,12 @@ def grafico_combinacao(serie: pd.DataFrame) -> go.Figure:
                            + "<extra></extra>"),
         )
     fig.update_xaxes(categoryorder="array", categoryarray=ordem)
-    fig.update_yaxes(range=[0, 100], ticksuffix="%", title_text="Chance de sucesso")
+    fig.update_yaxes(range=[0, 100], ticksuffix="%", title_text="Chance estimada")
     return estilizar(fig, altura=440)
 
 
 # ---------------------------------------------------------------------------
-# Gráfico 2: qual solo é mais seguro
+# Gráfico 2: qual solo tem menor risco estimado
 # ---------------------------------------------------------------------------
 
 def grafico_solos(tabela: pd.DataFrame) -> go.Figure:

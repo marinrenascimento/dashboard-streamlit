@@ -96,6 +96,8 @@ def cabecalho(filtro: dict) -> None:
     st.title("Risco climático da soja no Sul")
     st.markdown("Zoneamento Agrícola de Risco Climático (ZARC/MAPA) · "
                 "Safra 2025/2026 · Sequeiro")
+    st.caption("Os valores são estimativas de probabilidade do modelo ZARC, "
+               "não previsões nem garantias de safra.")
     partes = [filtro["uf"], filtro["municipio"] or TODOS]
     if filtro["grupos"]:
         partes.append(texto_grupos(filtro["grupos"]))
@@ -157,10 +159,10 @@ def indicadores(resumo, filtro: dict) -> None:
         cartao(c2, "Janela de semeadura", atual["janela"], ref["janela"],
                nome_ref, " decêndios",
                "Decêndios indicados (risco > 0) ÷ combinações filtradas.")
-        cartao(c3, "Chance média de sucesso", atual["chance_media"],
+        cartao(c3, "Chance média estimada", atual["chance_media"],
                ref["chance_media"], nome_ref, "%",
                "100 − média do risco das células indicadas.")
-        cartao(c4, "Combinações sem chance de 80%", atual["sem_chance80"],
+        cartao(c4, "Combinações sem decêndio com chance de 80%", atual["sem_chance80"],
                ref["sem_chance80"], nome_ref, "%",
                "Combinações sem nenhum decêndio de risco 20% ÷ total de combinações.",
                menor_melhor=True)
@@ -176,8 +178,8 @@ def indicadores(resumo, filtro: dict) -> None:
 |---|---|
 | **Decêndios com chance de 80%** (principal) | soma dos decêndios com risco de 20% ÷ número de combinações filtradas |
 | Janela de semeadura | soma dos decêndios indicados (risco > 0) ÷ número de combinações filtradas |
-| Chance média de sucesso | 100 − média do risco de todas as células indicadas (os decêndios não indicados ficam de fora) |
-| Combinações sem chance de 80% | combinações sem nenhum decêndio de risco 20% ÷ total de combinações filtradas |
+| Chance média estimada | 100 − média do risco de todas as células indicadas (os decêndios não indicados ficam de fora) |
+| Combinações sem decêndio com chance de 80% | combinações sem nenhum decêndio de risco 20% ÷ total de combinações filtradas |
 
 - **Combinação:** um município × um grupo de cultivares × um solo. Um município tem até 18.
 - **Período:** safra 2025/2026 (única safra da base).
@@ -200,27 +202,27 @@ def mostrar(fig) -> None:
 
 
 def leitura_distribuicao(tabela, filtro: dict, base: str) -> str:
-    """Frase com o decêndio (ou mês) de maior fatia na melhor classe existente."""
+    """Frase com o decêndio (ou mês) de maior fatia na classe de maior chance existente."""
     por_mes = filtro["ver_por"] == "Mês"
     for i, classe in enumerate(d.CLASSES_INDICADAS):
         sub = tabela[tabela["classe"] == classe]
         if sub["pct"].max() > 0:
-            melhor = sub.loc[sub["pct"].idxmax()]
+            destaque = sub.loc[sub["pct"].idxmax()]
             aviso = ("" if i == 0 else
                      "Nenhum período chega a chance de 80% neste recorte. ")
-            epoca = "Melhor mês" if por_mes else "Melhor época"
-            return (f"{aviso}{epoca} em {nome_local(filtro)}: {melhor['eixo']}, "
-                    f"com {melhor['pct']:.0f}% {base} com {classe.lower()}.")
+            epoca = "Mês de maior chance" if por_mes else "Época de maior chance"
+            return (f"{aviso}{epoca} em {nome_local(filtro)}: {destaque['eixo']}, "
+                    f"com {destaque['pct']:.0f}% {base} com {classe.lower()}.")
     return ""
 
 
 def leitura_combinacao(resumo, serie) -> str:
     linha = resumo.iloc[0]
-    seguros = serie.loc[serie["risco"] == 20, "rotulo"].tolist()
+    dec_80 = serie.loc[serie["risco"] == 20, "rotulo"].tolist()
     texto = (f"Nesta combinação, a semeadura é indicada em {linha['janela']} "
              f"decêndios, de {linha['inicio_rotulo']} a {linha['fim_rotulo']}")
-    if seguros:
-        texto += f"; {len(seguros)} com chance de 80% ({', '.join(seguros)})."
+    if dec_80:
+        texto += f"; {len(dec_80)} com chance de 80% ({', '.join(dec_80)})."
     else:
         texto += "; nenhum com chance de 80%."
     if linha["quebrada"]:
@@ -229,7 +231,7 @@ def leitura_combinacao(resumo, serie) -> str:
 
 
 def secao_quando_semear(resumo, fato, filtro: dict) -> None:
-    st.subheader("Quando semear? Chance de sucesso por decêndio ou mês")
+    st.subheader("Quando semear? Chance estimada por decêndio ou mês")
     unica = filtro["municipio"] is not None and len(resumo) == 1
     por_mes = filtro["ver_por"] == "Mês"
 
@@ -252,7 +254,7 @@ def secao_quando_semear(resumo, fato, filtro: dict) -> None:
 
 
 def secao_solos(filtro: dict) -> None:
-    st.subheader("Qual solo é mais seguro?")
+    st.subheader("Qual solo tem menor risco estimado?")
     # Este gráfico compara solos, por isso usa todos, mesmo os desmarcados.
     resumo, _ = d.filtrar(filtro["uf"], filtro["municipio"],
                           tuple(filtro["grupos"]), tuple(d.SOLOS))
@@ -283,7 +285,7 @@ def secao_ufs(filtro: dict) -> None:
 
 
 def secao_municipios(resumo, filtro: dict) -> None:
-    st.subheader("Quais municípios têm mais e menos decêndios seguros?")
+    st.subheader("Quais municípios têm mais e menos decêndios com chance de 80%?")
     maiores, menores = d.ranking_municipios(resumo)
     x_max = max(maiores["dec_chance80"].max(), menores["dec_chance80"].max())
     col1, col2 = st.columns(2)
@@ -298,20 +300,20 @@ def secao_municipios(resumo, filtro: dict) -> None:
 
 
 def secao_calor(fato, filtro: dict) -> None:
-    st.subheader("Em que época cada solo é seguro?")
+    st.subheader("Em que época cada solo tem maior chance de 80%?")
     matriz = d.calor_solo_tempo(fato, filtro["ver_por"])
     por_mes = filtro["ver_por"] == "Mês"
     mostrar(g.grafico_calor(matriz, "Mês" if por_mes else "Decêndio"))
 
-    def melhor(solo: str) -> str:
+    def maior_chance(solo: str) -> str:
         linha = matriz.loc[solo]
         if linha.max() == 0:
             return f"no {solo}, nenhum {'mês' if por_mes else 'decêndio'} chega a chance de 80%"
-        return (f"no {solo}, o melhor {'mês' if por_mes else 'decêndio'} é "
+        return (f"no {solo}, o {'mês' if por_mes else 'decêndio'} de maior chance é "
                 f"{linha.idxmax()}, com {linha.max():.0f}% das combinações com chance de 80%")
 
     solos = list(matriz.index)
-    partes = [melhor(solos[0])] + ([melhor(solos[-1])] if len(solos) > 1 else [])
+    partes = [maior_chance(solos[0])] + ([maior_chance(solos[-1])] if len(solos) > 1 else [])
     texto = "; ".join(partes)
     st.caption(texto[0].upper() + texto[1:] + ".")
 
@@ -357,9 +359,9 @@ def rodape() -> None:
   dos gráficos.
 - **Solo (AD1 a AD6):** classes de água disponível no solo. AD1 retém menos água e
   AD6 retém mais.
-- **Chance de sucesso = 100 − risco.** O ZARC indica o risco de perda de
-  produtividade de 20%, 30% ou 40% ao semear em cada decêndio; um risco de 20%
-  aparece aqui como chance de 80%.
+- **Chance estimada = 100 − risco.** O ZARC estima a probabilidade (risco) de
+  perda de produtividade por clima ao semear em cada decêndio: 20%, 30% ou 40%.
+  Um risco de 20% aparece aqui como chance de 80%.
 - **O ZARC é um modelo**, construído com séries de clima, solo e ciclo das
   cultivares. Não é uma medição de campo.
 - **Combinações ausentes:** alguns municípios não têm linhas para os solos AD1 e AD2
