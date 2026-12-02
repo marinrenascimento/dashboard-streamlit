@@ -32,8 +32,8 @@ CLASSE_POR_RISCO = {20: "Chance de 80%", 30: "Chance de 70%",
 CLASSES = ["Chance de 80%", "Chance de 70%", "Chance de 60%", "Não indicado"]
 CLASSES_INDICADAS = CLASSES[:3]
 
-MSG_SEM_PERIODO = ("O ZARC não indica nenhum período de semeadura para esta "
-                   "combinação de município, grupo e solo.")
+MSG_SEM_PERIODO = ("Esta combinação de município, grupo e solo não aparece na base "
+                   "do ZARC (provavelmente sem período de semeadura indicado).")
 
 
 # ---------------------------------------------------------------------------

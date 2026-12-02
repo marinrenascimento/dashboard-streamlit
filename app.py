@@ -115,8 +115,8 @@ def aviso_ausentes(resumo, filtro: dict) -> None:
     trechos = []
     for solo, sub in ausentes.groupby("solo", sort=False):
         trechos.append(f"{solo} ({texto_grupos(sub['grupo'].tolist())})")
-    st.caption("Sem período de semeadura indicado pelo ZARC neste município, "
-               "por isso fora dos cálculos: " + "; ".join(trechos) + ".")
+    st.caption("Combinações ausentes na base do ZARC neste município (provavelmente "
+               "sem período indicado), por isso fora dos cálculos: " + "; ".join(trechos) + ".")
 
 
 def cartao(coluna, rotulo: str, valor: float, referencia: float, nome_ref: str,
@@ -267,7 +267,8 @@ def secao_solos(filtro: dict) -> None:
              "Mostra os seis solos, mesmo os desmarcados no filtro, para comparação.")
     faltando = [s for s in d.SOLOS if s not in set(tabela["solo"].astype(str))]
     if faltando:
-        texto += f" Sem período indicado neste recorte: {', '.join(faltando)}."
+        texto += (f" Ausentes na base neste recorte (provavelmente sem período "
+                  f"indicado): {', '.join(faltando)}.")
     st.caption(texto)
 
 
@@ -365,9 +366,9 @@ def rodape() -> None:
 - **O ZARC é um modelo**, construído com séries de clima, solo e ciclo das
   cultivares. Não é uma medição de campo.
 - **Combinações ausentes:** alguns municípios não têm linhas para os solos AD1 e AD2
-  (522 combinações). Isso significa que o ZARC não indica nenhum período de
-  semeadura nesses casos. Como elas ficam fora das médias, os valores desses solos
-  aparecem um pouco otimistas.
+  (522 combinações). A explicação mais provável é que o ZARC não indique nenhum
+  período de semeadura nesses casos, mas a base não confirma isso. Como elas ficam
+  fora das médias, os valores desses solos (e do RS) podem estar otimistas.
             """
         )
 
@@ -395,7 +396,7 @@ def main() -> None:
         indicadores(resumo, filtro)
         secao_quando_semear(resumo, fato, filtro)
     else:
-        # Combinação ausente na base = o ZARC não indica nenhum período.
+        # Combinação ausente na base: provavelmente o ZARC não indica nenhum período.
         st.info(d.MSG_SEM_PERIODO)
 
     col1, col2 = st.columns(2)
